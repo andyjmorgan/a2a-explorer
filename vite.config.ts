@@ -13,7 +13,7 @@ export default defineConfig({
   server: {
     port: 5199,
     proxy: {
-      // Set VITE_PROXY_TARGET=https://a2a-explorer.donkeywork.dev (or any other backend)
+      // Set VITE_PROXY_TARGET=https://a2aui.andrewmorgan.ai (or any other backend)
       // to iterate on the frontend against a live backend. Auth is Bearer-token based,
       // stored in localStorage under "a2a-explorer-auth" — log in on the upstream once,
       // then in http://localhost:5199 DevTools run:

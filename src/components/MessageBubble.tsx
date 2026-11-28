@@ -17,7 +17,7 @@ export function MessageBubble({ message, raw }: MessageBubbleProps) {
   if (isUser) {
     return (
       <div className="flex flex-col items-end px-2 sm:px-6 py-1.5">
-        <div className="max-w-[75%] rounded-2xl rounded-br-md px-4 py-2.5 text-sm text-white bg-gradient-to-r from-cyan-500 to-blue-600 shadow-lg shadow-cyan-500/10">
+        <div className="max-w-[75%] rounded-2xl rounded-br-md px-4 py-2.5 text-sm bg-accent text-on-accent ">
           {message.parts.map((part, i) => (
             <PartRenderer key={i} part={part} variant="user" />
           ))}
@@ -65,7 +65,7 @@ function PartRenderer({ part, variant }: { part: Part; variant: "user" | "agent"
       return <p className="whitespace-pre-wrap break-words">{part.text}</p>;
     }
     return (
-      <div className="prose prose-sm dark:prose-invert max-w-none prose-p:leading-relaxed prose-pre:bg-background prose-pre:border prose-pre:border-border prose-code:text-cyan-400 prose-a:text-cyan-400 prose-a:no-underline hover:prose-a:underline [&>*:last-child]:mb-0">
+      <div className="prose prose-sm dark:prose-invert max-w-none prose-p:leading-relaxed prose-pre:bg-background prose-pre:border prose-pre:border-border prose-code:text-accent prose-a:text-accent prose-a:no-underline hover:prose-a:underline [&>*:last-child]:mb-0">
         <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]}>{part.text}</ReactMarkdown>
       </div>
     );

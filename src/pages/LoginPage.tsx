@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import donkeyworkLogo from "/donkeywork.png";
+import { BrandMark, PRODUCT_NAME } from "@/components/BrandMark";
 
 function GithubIcon({ className }: { className?: string }) {
   return (
@@ -56,13 +56,11 @@ export function LoginPage() {
       <main className="flex flex-1 flex-col items-center justify-center p-4">
         <div className="w-full max-w-sm space-y-8 text-center">
           <div className="flex flex-col items-center space-y-4">
-            <img src={donkeyworkLogo} alt="DonkeyWork" className="w-16 h-16" />
+            <BrandMark className="w-16 h-16" />
             <div className="space-y-2">
-              <h1 className="text-3xl font-bold tracking-tight bg-gradient-to-r from-cyan-500 to-blue-600 bg-clip-text text-transparent">
-                A2A Explorer
-              </h1>
+              <h1 className="text-3xl font-semibold tracking-tight">{PRODUCT_NAME}</h1>
               <p className="text-sm text-muted-foreground">
-                Save your agents, test them anywhere.
+                Save your A2A agents and talk to them.
               </p>
             </div>
           </div>
@@ -86,7 +84,7 @@ export function LoginPage() {
       </main>
 
       <footer className="p-4 text-center text-xs text-muted-foreground">
-        Herd your kittens in one place.
+        andrewmorgan.ai
       </footer>
     </div>
   );

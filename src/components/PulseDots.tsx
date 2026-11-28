@@ -4,7 +4,7 @@ interface PulseDotsProps {
 }
 
 export function PulseDots({
-  color = "bg-cyan-400",
+  color = "bg-accent",
   size = "w-1 h-1",
 }: PulseDotsProps) {
   return (

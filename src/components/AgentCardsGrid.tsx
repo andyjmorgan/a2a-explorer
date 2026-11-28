@@ -34,7 +34,7 @@ export function AgentCardsGrid({ agents, onSelect, onNewAgent, onEdit, onDelete 
           <div className="flex-1" />
           <Button
             onClick={onNewAgent}
-            className="h-9 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 hover:shadow-lg hover:shadow-cyan-500/25 text-white"
+            className="h-9 rounded-lg bg-accent text-on-accent hover:bg-accent-strong"
           >
             <Plus className="h-4 w-4 mr-2" />
             New agent
@@ -96,19 +96,19 @@ function AgentCard({
           onSelect();
         }
       }}
-      className="group relative text-left rounded-2xl border border-border/50 bg-card/60 p-4 hover:border-cyan-500/40 hover:shadow-lg hover:shadow-cyan-500/5 transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/40"
+      className="group relative text-left rounded-xl border border-border bg-card p-4 hover:border-accent/40 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
     >
       <div className="flex items-start gap-3">
         <div className={`h-10 w-10 rounded-xl bg-gradient-to-br ${shade.gradient} flex items-center justify-center shrink-0`}>
-          <Bot className="h-5 w-5 text-white" />
+          <Bot className="h-5 w-5 text-white" strokeWidth={1.75} />
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
             <h3 className="text-sm font-semibold truncate">{agent.name}</h3>
             {gated ? (
-              <Lock className="h-3 w-3 text-amber-500/80 shrink-0" aria-label="Header auth" />
+              <Lock className="h-3 w-3 text-warning shrink-0" aria-label="Header auth" />
             ) : (
-              <Unlock className="h-3 w-3 text-emerald-500/80 shrink-0" aria-label="No auth" />
+              <Unlock className="h-3 w-3 text-success shrink-0" aria-label="No auth" />
             )}
           </div>
           {card?.description && (

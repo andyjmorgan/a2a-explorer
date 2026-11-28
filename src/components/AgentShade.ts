@@ -1,4 +1,4 @@
-// Twelve named gradient shades the user can pick for an agent's icon.
+// Twelve named shades the user can pick for an agent's icon.
 // Centralised here so AgentCardsGrid, AgentsSidebar, ChatPanel header, and the
 // wizard preview all stay in lockstep.
 
@@ -25,19 +25,22 @@ export interface AgentShade {
   glow: string;
 }
 
+// Flat, desaturated tones from the andrewmorgan.ai palette (sage first): colour tells agents
+// apart, it is not decoration. The ids predate the rebrand and are stored per agent, so they
+// stay; the labels and colours are the brand's.
 export const AGENT_SHADES: readonly AgentShade[] = [
-  { id: "cyan", label: "Cyan", gradient: "from-cyan-500 to-blue-600", glow: "shadow-cyan-500/25" },
-  { id: "blue", label: "Blue", gradient: "from-blue-500 to-indigo-600", glow: "shadow-blue-500/25" },
-  { id: "violet", label: "Violet", gradient: "from-violet-500 to-purple-600", glow: "shadow-violet-500/25" },
-  { id: "fuchsia", label: "Fuchsia", gradient: "from-fuchsia-500 to-pink-600", glow: "shadow-fuchsia-500/25" },
-  { id: "pink", label: "Pink", gradient: "from-pink-500 to-rose-500", glow: "shadow-pink-500/25" },
-  { id: "rose", label: "Rose", gradient: "from-rose-500 to-red-500", glow: "shadow-rose-500/25" },
-  { id: "red", label: "Red", gradient: "from-red-500 to-orange-500", glow: "shadow-red-500/25" },
-  { id: "amber", label: "Amber", gradient: "from-amber-500 to-yellow-500", glow: "shadow-amber-500/25" },
-  { id: "lime", label: "Lime", gradient: "from-lime-500 to-emerald-500", glow: "shadow-lime-500/25" },
-  { id: "emerald", label: "Emerald", gradient: "from-emerald-500 to-teal-600", glow: "shadow-emerald-500/25" },
-  { id: "teal", label: "Teal", gradient: "from-teal-500 to-cyan-600", glow: "shadow-teal-500/25" },
-  { id: "slate", label: "Slate", gradient: "from-slate-500 to-zinc-600", glow: "shadow-slate-500/25" },
+  { id: "cyan", label: "Sage", gradient: "from-[#4f735d] to-[#5d8169]", glow: "" },
+  { id: "blue", label: "Slate blue", gradient: "from-[#496f8f] to-[#557b9a]", glow: "" },
+  { id: "violet", label: "Plum", gradient: "from-[#7a5c85] to-[#866991]", glow: "" },
+  { id: "fuchsia", label: "Heather", gradient: "from-[#8a5a78] to-[#966784]", glow: "" },
+  { id: "pink", label: "Dusk rose", gradient: "from-[#9c6277] to-[#a86e83]", glow: "" },
+  { id: "rose", label: "Brick", gradient: "from-[#a94e52] to-[#b45b5f]", glow: "" },
+  { id: "red", label: "Rust", gradient: "from-[#9b5a43] to-[#a6664f]", glow: "" },
+  { id: "amber", label: "Ochre", gradient: "from-[#9a6b2f] to-[#a6783c]", glow: "" },
+  { id: "lime", label: "Olive", gradient: "from-[#6f7f45] to-[#7b8b51]", glow: "" },
+  { id: "emerald", label: "Pine", gradient: "from-[#39755c] to-[#458168]", glow: "" },
+  { id: "teal", label: "Lagoon", gradient: "from-[#3f7a7a] to-[#4b8686]", glow: "" },
+  { id: "slate", label: "Graphite", gradient: "from-[#56635d] to-[#626f69]", glow: "" },
 ];
 
 export const DEFAULT_SHADE: AgentShadeId = "cyan";

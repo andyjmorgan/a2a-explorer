@@ -107,7 +107,7 @@ export function AgentWizard({ editing, onSaved, onCancel }: AgentWizardProps) {
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
           {phase === "url"
-            ? "Point A2A Explorer at an agent's base URL. We'll fetch its card server-side so your credentials never leave the backend."
+            ? "Point A2A UI at an agent's URL. We'll fetch its card server-side so your credentials never leave the backend."
             : editing
             ? "Update the agent's metadata or rotate its auth header."
             : "We discovered the agent card. Name it, add credentials if needed, then save."}
@@ -155,7 +155,7 @@ export function AgentWizard({ editing, onSaved, onCancel }: AgentWizardProps) {
               <Button
                 onClick={handleDiscover}
                 disabled={loading || !baseUrl.trim()}
-                className="h-9 bg-gradient-to-r from-cyan-500 to-blue-600 hover:shadow-lg hover:shadow-cyan-500/25 text-white"
+                className="h-9 bg-accent text-on-accent hover:bg-accent-strong"
               >
                 {loading ? (
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
@@ -181,7 +181,7 @@ export function AgentWizard({ editing, onSaved, onCancel }: AgentWizardProps) {
               <Button
                 onClick={handleSave}
                 disabled={loading || !canSave({ name, baseUrl, authMode, authHeaderName, authHeaderValue, hasExistingSecret: editing?.hasAuthHeaderValue ?? false })}
-                className="h-9 bg-gradient-to-r from-cyan-500 to-blue-600 hover:shadow-lg hover:shadow-cyan-500/25 text-white"
+                className="h-9 bg-accent text-on-accent hover:bg-accent-strong"
               >
                 {loading ? (
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
@@ -300,8 +300,8 @@ function ReviewStep(props: ReviewStepProps) {
           title="Authentication"
           description="The agent advertises a security scheme. The header value is encrypted at rest with pgcrypto."
         >
-          <div className="rounded-xl border border-amber-500/50 bg-amber-500/10 p-4 space-y-3">
-            <div className="flex items-start gap-2 text-sm text-amber-700 dark:text-amber-200">
+          <div className="rounded-xl border border-warning/30 bg-warning/5 p-4 space-y-3">
+            <div className="flex items-start gap-2 text-sm text-warning-strong dark:text-warning">
               <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
               <span>This agent requires a header.</span>
             </div>
@@ -324,7 +324,7 @@ function ReviewStep(props: ReviewStepProps) {
         </Section>
       ) : (
         <Section title="Authentication" description="Detected from the agent card.">
-          <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-200">
+          <div className="rounded-xl border border-success/25 bg-success/5 p-4 flex items-center gap-2 text-sm text-success-strong dark:text-success">
             <ShieldCheck className="h-4 w-4" />
             No authentication required.
           </div>
