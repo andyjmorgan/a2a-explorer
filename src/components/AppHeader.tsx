@@ -1,7 +1,7 @@
 import { Menu } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
 import { UserMenu } from "./UserMenu";
-import donkeyworkLogo from "/donkeywork.png";
+import { BrandMark, PRODUCT_NAME } from "./BrandMark";
 
 const GitHubIcon = () => (
   <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -15,7 +15,7 @@ interface AppHeaderProps {
 
 export function AppHeader({ onMenuClick }: AppHeaderProps) {
   return (
-    <header className="h-12 border-b border-border/50 flex items-center px-3 sm:px-4 gap-2 sm:gap-3 shrink-0 bg-card/80 backdrop-blur-sm">
+    <header className="h-12 border-b border-border flex items-center px-3 sm:px-4 gap-2 sm:gap-3 shrink-0 bg-card">
       {onMenuClick && (
         <button
           type="button"
@@ -26,10 +26,8 @@ export function AppHeader({ onMenuClick }: AppHeaderProps) {
           <Menu className="h-4 w-4" />
         </button>
       )}
-      <img src={donkeyworkLogo} alt="" className="h-6 w-6" />
-      <span className="text-sm font-semibold tracking-tight bg-gradient-to-r from-cyan-500 to-blue-600 bg-clip-text text-transparent">
-        A2A Explorer
-      </span>
+      <BrandMark className="h-7 w-7" />
+      <span className="text-sm font-semibold tracking-tight">{PRODUCT_NAME}</span>
       <div className="flex-1" />
       <a
         href="https://github.com/andyjmorgan/a2a-explorer"

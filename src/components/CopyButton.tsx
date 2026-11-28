@@ -27,7 +27,7 @@ export function CopyButton({ text, className }: CopyButtonProps) {
       className={`p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors cursor-pointer ${className ?? ""}`}
     >
       {copied ? (
-        <Check className="w-3.5 h-3.5 text-emerald-400" />
+        <Check className="w-3.5 h-3.5 text-success" />
       ) : (
         <Copy className="w-3.5 h-3.5" />
       )}

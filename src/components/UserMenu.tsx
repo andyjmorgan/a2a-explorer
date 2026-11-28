@@ -30,7 +30,7 @@ export function UserMenu() {
             {...props}
             type="button"
             aria-label="User menu"
-            className="h-8 w-8 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white text-xs font-medium hover:opacity-90 transition-opacity"
+            className="h-8 w-8 rounded-full bg-accent-subtle flex items-center justify-center text-accent-strong dark:text-accent text-xs font-medium hover:opacity-90 transition-opacity"
           >
             {initials || "?"}
           </button>

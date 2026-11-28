@@ -45,29 +45,29 @@ const NEUTRAL_THEME: StateTheme = {
 };
 
 const CYAN_THEME: StateTheme = {
-  container: "border-cyan-500/40 bg-cyan-500/10 dark:bg-cyan-500/5",
-  badge: "border-cyan-500/40 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300",
-  label: "text-cyan-700 dark:text-cyan-300",
-  pulse: "bg-cyan-500 dark:bg-cyan-400",
-  icon: "text-cyan-700 dark:text-cyan-300",
+  container: "border-accent/40 bg-accent/10 dark:bg-accent/5",
+  badge: "border-accent/40 bg-accent/15 text-accent-strong dark:text-accent",
+  label: "text-accent-strong dark:text-accent",
+  pulse: "bg-accent dark:bg-accent",
+  icon: "text-accent-strong dark:text-accent",
   iconKind: "pulse",
 };
 
 const AMBER_THEME: StateTheme = {
-  container: "border-amber-500/40 bg-amber-500/10 dark:bg-amber-500/5",
-  badge: "border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300",
-  label: "text-amber-700 dark:text-amber-300",
-  pulse: "bg-amber-500 dark:bg-amber-400",
-  icon: "text-amber-700 dark:text-amber-300",
+  container: "border-warning/40 bg-warning/10 dark:bg-warning/5",
+  badge: "border-warning/40 bg-warning/15 text-warning dark:text-warning",
+  label: "text-warning dark:text-warning",
+  pulse: "bg-warning dark:bg-warning",
+  icon: "text-warning dark:text-warning",
   iconKind: "key",
 };
 
 const EMERALD_THEME: StateTheme = {
-  container: "border-emerald-500/40 bg-emerald-500/10 dark:bg-emerald-500/5",
-  badge: "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  label: "text-emerald-700 dark:text-emerald-300",
-  pulse: "bg-emerald-500 dark:bg-emerald-400",
-  icon: "text-emerald-700 dark:text-emerald-300",
+  container: "border-success/40 bg-success/10 dark:bg-success/5",
+  badge: "border-success/40 bg-success/15 text-success dark:text-success",
+  label: "text-success dark:text-success",
+  pulse: "bg-success dark:bg-success",
+  icon: "text-success dark:text-success",
   iconKind: "check",
 };
 
@@ -205,7 +205,7 @@ export function TaskHandleBubble({
                 onClick={() => setAuto((v) => !v)}
                 className={`inline-flex items-center justify-center rounded-r-md border px-1.5 py-1 transition-colors ${
                   auto
-                    ? "border-cyan-500/50 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/20"
+                    ? "border-accent/50 bg-accent/15 text-accent-strong dark:text-accent hover:bg-accent/20"
                     : "border-border/60 bg-secondary/60 text-muted-foreground hover:text-foreground hover:bg-secondary"
                 }`}
               >

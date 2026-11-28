@@ -54,9 +54,9 @@ describe("MessageBubble", () => {
     const { container } = render(
       <MessageBubble message={message([{ text: "hi" }], "ROLE_AGENT")} />
     );
-    // Agent messages have no gradient bubble, no right-justification.
+    // Agent messages have no accent bubble, no right-justification.
     expect(container.querySelector(".justify-end")).toBeNull();
-    expect(container.querySelector(".bg-gradient-to-r")).toBeNull();
+    expect(container.querySelector(".bg-accent")).toBeNull();
   });
 
   test("agent role honours single newlines as line breaks", () => {
@@ -71,11 +71,11 @@ describe("MessageBubble", () => {
     expect(container.querySelectorAll("br").length).toBeGreaterThanOrEqual(3);
   });
 
-  test("user role renders a right-aligned gradient bubble", () => {
+  test("user role renders a right-aligned accent bubble", () => {
     const { container } = render(
       <MessageBubble message={message([{ text: "hi" }], "ROLE_USER")} />
     );
     expect(container.querySelector(".items-end")).not.toBeNull();
-    expect(container.querySelector(".bg-gradient-to-r")).not.toBeNull();
+    expect(container.querySelector(".bg-accent")).not.toBeNull();
   });
 });

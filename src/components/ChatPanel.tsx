@@ -304,8 +304,8 @@ export function ChatPanel({ agentId, iconShade }: ChatPanelProps) {
           })}
           {sending && (
             <div className="flex justify-start px-2 sm:px-6 py-2">
-              <div className="flex items-center px-3 py-2 rounded-lg bg-cyan-500/5 border border-cyan-500/10">
-                <PulseDots color="bg-cyan-400" size="w-1.5 h-1.5" />
+              <div className="flex items-center px-3 py-2 rounded-lg bg-accent/5 border border-accent/10">
+                <PulseDots color="bg-accent" size="w-1.5 h-1.5" />
               </div>
             </div>
           )}
@@ -331,7 +331,7 @@ export function ChatPanel({ agentId, iconShade }: ChatPanelProps) {
                 onKeyDown={onKeyDown}
                 placeholder={sending ? "Send another message…" : "Send a message…"}
                 rows={1}
-                className="min-h-11 h-11 max-h-32 resize-none rounded-xl bg-secondary px-4 py-2.5 text-sm border-input focus-visible:border-cyan-500/50 focus-visible:ring-cyan-500/20"
+                className="min-h-11 h-11 max-h-32 resize-none rounded-xl bg-secondary px-4 py-2.5 text-sm border-input focus-visible:border-accent/50 focus-visible:ring-accent/20"
                 disabled={sending}
               />
             </div>
@@ -340,7 +340,7 @@ export function ChatPanel({ agentId, iconShade }: ChatPanelProps) {
               disabled={sending || !input.trim()}
               size="icon"
               aria-label="Send"
-              className="h-11 w-11 rounded-xl text-white bg-gradient-to-r from-cyan-500 to-blue-600 hover:shadow-lg hover:shadow-cyan-500/25 disabled:opacity-40 disabled:hover:shadow-none transition-all"
+              className="h-11 w-11 rounded-xl bg-accent text-on-accent disabled:opacity-40 transition-all"
             >
               {sending ? <Square className="h-4 w-4" /> : <Send className="h-4 w-4" />}
             </Button>
@@ -354,13 +354,13 @@ export function ChatPanel({ agentId, iconShade }: ChatPanelProps) {
               disabled={sending}
               className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-medium transition-colors disabled:opacity-50 ${
                 !blockingMode
-                  ? "border-cyan-500/40 bg-cyan-500/10 text-cyan-500 hover:bg-cyan-500/15"
+                  ? "border-accent/40 bg-accent/10 text-accent hover:bg-accent/15"
                   : "border-border/60 bg-secondary/60 text-muted-foreground hover:text-foreground hover:bg-secondary"
               }`}
             >
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
-                  !blockingMode ? "bg-cyan-400" : "bg-muted-foreground/40"
+                  !blockingMode ? "bg-accent" : "bg-muted-foreground/40"
                 }`}
               />
               <span>Run as task</span>

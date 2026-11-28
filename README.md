@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="a2a-explorer.png" alt="A2A Explorer" width="200" />
+  <img src="public/brand/am-ai-sage-light.svg" alt="andrewmorgan.ai" width="96" />
 </p>
 
-<h1 align="center">A2A Explorer</h1>
+<h1 align="center">A2A UI</h1>
 
 <p align="center">
   A web-based test client for the <a href="https://a2a-protocol.org">A2A (Agent-to-Agent) protocol</a> (v0.3.0).<br/>
@@ -10,10 +10,12 @@
 </p>
 
 <p align="center">
-  <a href="https://a2a-explorer.donkeywork.dev">Try the live playground</a>
+  <a href="https://a2aui.andrewmorgan.ai">Try the live playground</a>
 </p>
 
 ---
+
+A2A UI was called A2A Explorer and lived at `a2a-explorer.donkeywork.dev`; that host now 301s here. Code identifiers (the `DonkeyWork.A2AExplorer.*` projects, the `a2a-explorer` image, Keycloak client and Kubernetes names) keep the old name.
 
 ## Features
 
@@ -25,7 +27,7 @@
 
 ## Stack
 
-- **Frontend** — React 19, Vite 8, Tailwind CSS 4, shadcn/ui, Zustand, react-router-dom v7.
+- **Frontend** — React 19, Vite 8, Tailwind CSS 4, shadcn/ui primitives on the andrewmorgan.ai brand tokens (sage, IBM Plex Sans/Mono, light and dark; the same CSS variables as Fabric), Zustand, react-router-dom v7.
 - **Backend** — .NET 10, ASP.NET Core, EF Core + PostgreSQL + pgcrypto, JWT bearer against Keycloak. Modular monolith layout (Api/Contracts/Core per feature) matching the sibling [DonkeyWork-Agents](https://github.com/andyjmorgan/DonkeyWork-Agents) project.
 - **Auth** — Keycloak via backend-brokered OAuth2 PKCE. Tokens flow to the SPA in a URL fragment; backend validates JWTs and populates a scoped `IIdentityContext` consumed by services and the EF query filter.
 
@@ -75,14 +77,14 @@ All values are env-var overridable (`Keycloak__ClientSecret=...`, `Persistence__
 
 ### Keycloak client
 
-A2A Explorer needs a confidential OIDC client in the Keycloak realm you sign into:
+A2A UI needs a confidential OIDC client in the Keycloak realm you sign into:
 
 - Client ID: `a2a-explorer`
 - Access type: confidential (client secret)
 - Standard flow: on; Direct access grants / implicit / service accounts: off
 - PKCE: `S256`
-- Valid redirect URIs: `http://localhost:5050/api/v1/auth/callback`, `https://a2a-explorer.donkeywork.dev/api/v1/auth/callback`
-- Web origins: `http://localhost:5199`, `https://a2a-explorer.donkeywork.dev`
+- Valid redirect URIs: `http://localhost:5050/api/v1/auth/callback`, `https://a2aui.andrewmorgan.ai/api/v1/auth/callback`
+- Web origins: `http://localhost:5199`, `https://a2aui.andrewmorgan.ai`
 
 ## Tests
 
@@ -114,7 +116,7 @@ docker run -p 8080:8080 \
   -e Keycloak__Audience="a2a-explorer" \
   -e Keycloak__ClientId="a2a-explorer" \
   -e Keycloak__ClientSecret="..." \
-  -e Keycloak__FrontendUrl="https://a2a-explorer.donkeywork.dev" \
+  -e Keycloak__FrontendUrl="https://a2aui.andrewmorgan.ai" \
   -e Security__CredentialEncryptionKey="..." \
   a2a-explorer
 ```
