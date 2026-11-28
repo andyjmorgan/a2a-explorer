@@ -2,22 +2,27 @@
 // Copyright (c) Andrew Morgan. All rights reserved.
 // </copyright>
 
-using A2A;
 using DonkeyWork.A2AExplorer.Agents.Contracts;
+using DonkeyWork.A2AExplorer.Agents.Core.Discovery;
 using DonkeyWork.A2AExplorer.Agents.Core.Internal;
+using DonkeyWork.A2AExplorer.Agents.Core.Protocol;
 
 namespace DonkeyWork.A2AExplorer.Agents.Core;
 
 /// <summary>
 /// Default <see cref="IA2AOutboundFactory"/>. Resolves the saved agent's base URL + decrypted auth
 /// header, obtains a named <see cref="HttpClient"/> with an <see cref="SsrfValidatingHandler"/> in
-/// its pipeline, and hands the A2A SDK's <see cref="A2ACardResolver"/> + <see cref="A2AClientFactory"/>
-/// the fully-configured client.
+/// its pipeline, discovers the agent card and builds the protocol-appropriate SDK client.
 /// </summary>
 public sealed class A2AOutboundFactory : IA2AOutboundFactory
 {
-    /// <summary>The logical name of the outbound HttpClient registered in DI.</summary>
+    /// <summary>The logical name of the outbound HttpClient registered in DI (bounded timeout).</summary>
     public const string HttpClientName = "a2a-outbound";
+
+    /// <summary>
+    /// The logical name of the streaming outbound HttpClient (same SSRF pipeline, no overall timeout).
+    /// </summary>
+    public const string StreamingHttpClientName = "a2a-outbound-streaming";
 
     private readonly IAgentService agentService;
     private readonly IHttpClientFactory httpClientFactory;
@@ -26,7 +31,7 @@ public sealed class A2AOutboundFactory : IA2AOutboundFactory
     /// Initializes a new instance of the <see cref="A2AOutboundFactory"/> class.
     /// </summary>
     /// <param name="agentService">Saved-agent lookups + auth header decryption.</param>
-    /// <param name="httpClientFactory">Source of the SSRF-guarded outbound HttpClient.</param>
+    /// <param name="httpClientFactory">Source of the SSRF-guarded outbound HttpClients.</param>
     public A2AOutboundFactory(IAgentService agentService, IHttpClientFactory httpClientFactory)
     {
         this.agentService = agentService;
@@ -34,7 +39,7 @@ public sealed class A2AOutboundFactory : IA2AOutboundFactory
     }
 
     /// <inheritdoc />
-    public async Task<AgentCard?> FetchCardForSavedAgentAsync(Guid agentId, CancellationToken cancellationToken = default)
+    public async Task<DiscoveredAgentCard?> DiscoverCardForSavedAgentAsync(Guid agentId, CancellationToken cancellationToken = default)
     {
         var agent = await this.agentService.GetByIdAsync(agentId, cancellationToken).ConfigureAwait(false);
         if (agent is null)
@@ -43,19 +48,18 @@ public sealed class A2AOutboundFactory : IA2AOutboundFactory
         }
 
         var auth = await this.agentService.ResolveAuthHeaderAsync(agentId, cancellationToken).ConfigureAwait(false);
-        return await this.FetchCardForUrlAsync(new Uri(agent.BaseUrl), auth, cancellationToken).ConfigureAwait(false);
+        return await this.DiscoverCardForUrlAsync(new Uri(agent.BaseUrl), auth, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
-    public async Task<AgentCard> FetchCardForUrlAsync(Uri baseUrl, OutboundAuthHeader? auth, CancellationToken cancellationToken = default)
+    public Task<DiscoveredAgentCard> DiscoverCardForUrlAsync(Uri baseUrl, OutboundAuthHeader? auth, CancellationToken cancellationToken = default)
     {
-        var http = this.CreateHttpClient(auth);
-        var resolver = new A2ACardResolver(baseUrl, http);
-        return await resolver.GetAgentCardAsync(cancellationToken).ConfigureAwait(false);
+        var http = this.CreateHttpClient(HttpClientName, auth);
+        return AgentCardDiscovery.DiscoverAsync(baseUrl, http, cancellationToken);
     }
 
     /// <inheritdoc />
-    public async Task<IA2AClient?> CreateClientForSavedAgentAsync(Guid agentId, CancellationToken cancellationToken = default)
+    public async Task<ResolvedAgent?> ResolveSavedAgentAsync(Guid agentId, bool streaming = false, CancellationToken cancellationToken = default)
     {
         var agent = await this.agentService.GetByIdAsync(agentId, cancellationToken).ConfigureAwait(false);
         if (agent is null)
@@ -64,18 +68,26 @@ public sealed class A2AOutboundFactory : IA2AOutboundFactory
         }
 
         var auth = await this.agentService.ResolveAuthHeaderAsync(agentId, cancellationToken).ConfigureAwait(false);
-        var http = this.CreateHttpClient(auth);
-        var baseUrl = new Uri(agent.BaseUrl);
+        var discovery = await AgentCardDiscovery
+            .DiscoverAsync(new Uri(agent.BaseUrl), this.CreateHttpClient(HttpClientName, auth), cancellationToken)
+            .ConfigureAwait(false);
 
-        var resolver = new A2ACardResolver(baseUrl, http);
-        var card = await resolver.GetAgentCardAsync(cancellationToken).ConfigureAwait(false);
+        var selected = A2AProtocolSelector.Select(discovery.Card);
+        var clientHttp = this.CreateHttpClient(streaming ? StreamingHttpClientName : HttpClientName, auth);
+        var client = A2AProtocolSelector.CreateClient(selected, clientHttp);
 
-        return A2AClientFactory.Create(card, http, new A2AClientOptions());
+        var connection = new AgentConnectionInfo(
+            discovery.CardUrl,
+            selected.Url,
+            selected.ProtocolBinding,
+            selected.ProtocolVersion,
+            selected.Compat);
+        return new ResolvedAgent(client, discovery.Card, connection);
     }
 
-    private HttpClient CreateHttpClient(OutboundAuthHeader? auth)
+    private HttpClient CreateHttpClient(string name, OutboundAuthHeader? auth)
     {
-        var http = this.httpClientFactory.CreateClient(HttpClientName);
+        var http = this.httpClientFactory.CreateClient(name);
         if (auth is not null && !string.IsNullOrEmpty(auth.Name) && !string.IsNullOrEmpty(auth.Value))
         {
             http.DefaultRequestHeaders.TryAddWithoutValidation(auth.Name, auth.Value);

@@ -15,8 +15,8 @@ public static class DependencyInjection
 {
     /// <summary>
     /// Registers <see cref="SecurityOptions"/> (validated on start), the <see cref="IAgentService"/>
-    /// implementation, the <see cref="IA2AOutboundFactory"/>, and the SSRF-guarded named HttpClient
-    /// used for outbound A2A protocol calls.
+    /// implementation, the <see cref="IA2AOutboundFactory"/>, and the SSRF-guarded named HttpClients
+    /// (unary + streaming) used for outbound A2A protocol calls.
     /// </summary>
     /// <param name="services">The service collection to extend.</param>
     /// <param name="configuration">Configuration source for the Security section.</param>
@@ -32,19 +32,27 @@ public static class DependencyInjection
         services.AddScoped<IA2AOutboundFactory, A2AOutboundFactory>();
 
         services.AddTransient<SsrfValidatingHandler>();
-        services.AddHttpClient(A2AOutboundFactory.HttpClientName, http =>
-            {
-                // Agents routinely run multi-step LLM/tool chains; 30s was killing
-                // legitimate calls. 10 minutes is the synchronous send-message ceiling
-                // until streaming lands.
-                http.Timeout = TimeSpan.FromMinutes(10);
-            })
+
+        // Unary calls (card discovery, send/get/cancel/list). Agents routinely run multi-step
+        // LLM/tool chains; 30s was killing legitimate calls, so 10 minutes is the ceiling.
+        AddOutboundHttpClient(services, A2AOutboundFactory.HttpClientName, TimeSpan.FromMinutes(10));
+
+        // Streaming calls (SSE send/subscribe). HttpClient.Timeout bounds the whole SendAsync — and
+        // with ResponseHeadersRead that means time-to-headers, which some agents delay until their
+        // first event. Agent turns can run for many minutes, so streaming has no overall timeout;
+        // the browser disconnect token is what ends an abandoned stream. Same SSRF pipeline.
+        AddOutboundHttpClient(services, A2AOutboundFactory.StreamingHttpClientName, Timeout.InfiniteTimeSpan);
+
+        return services;
+    }
+
+    private static void AddOutboundHttpClient(IServiceCollection services, string name, TimeSpan timeout)
+    {
+        services.AddHttpClient(name, http => http.Timeout = timeout)
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
             {
                 AllowAutoRedirect = false,
             })
             .AddHttpMessageHandler<SsrfValidatingHandler>();
-
-        return services;
     }
 }
