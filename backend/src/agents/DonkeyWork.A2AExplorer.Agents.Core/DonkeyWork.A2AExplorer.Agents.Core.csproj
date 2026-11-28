@@ -6,7 +6,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="A2A" Version="1.0.0-preview2" />
+    <PackageReference Include="A2A" Version="1.0.0-preview4" />
+    <PackageReference Include="A2A.V0_3Compat" Version="1.0.0-preview4" />
     <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.0" />
     <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" Version="10.0.0" />
   </ItemGroup>
