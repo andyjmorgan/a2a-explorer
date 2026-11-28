@@ -23,6 +23,10 @@ export default defineConfig({
         "src/types/**",
         "src/**/*.test.{ts,tsx}",
         "src/test/**",
+        // Fabric's verbatim copies (scripts/sync-fabric-chat.sh) are tested upstream; the
+        // adapted TimelineView/AgentChat and the shims stay in.
+        "src/vendor/fabric-chat/{lib.ts,lib/**,ui/**,markdown/**}",
+        "src/vendor/fabric-chat/agent/{AgentMarkdown,CardParts,ThinkingCard,ToolCard,format,shellTime,starting,status,tones,types}.{ts,tsx}",
       ],
       thresholds: {
         lines: 90,

@@ -5,7 +5,10 @@ import { Input } from "@/components/ui/input";
 import { AgentCardPreview } from "./AgentCardPreview";
 import { ShadePicker } from "./ShadePicker";
 import { DEFAULT_SHADE, type AgentShadeId } from "./AgentShade";
-import { agentsApi, a2aApi, ApiError } from "@/lib/api";
+import { agentsApi, a2aApi, ApiError, type ApiErrorBody } from "@/lib/api";
+import { describeError } from "@/features/conversation/errors";
+import { detectAuth, withScheme } from "@/lib/agentAuth";
+import { isFabricAgent } from "@/features/conversation/fabric";
 import type { AgentCard } from "@/types/a2a";
 import type { AgentAuthMode, AgentDetails } from "@/types/saved-agent";
 
@@ -51,9 +54,9 @@ export function AgentWizard({ editing, onSaved, onCancel }: AgentWizardProps) {
       setCard(fetched);
       if (!name.trim()) setName(fetched.name);
 
-      const detected = detectApiKeyHeader(fetched);
+      const detected = detectAuth(fetched);
       if (detected) {
-        setAuthHeaderName(detected);
+        setAuthHeaderName(detected.headerName);
       } else if (discoveryHeaderName.trim()) {
         setAuthHeaderName(discoveryHeaderName.trim());
       }
@@ -76,7 +79,8 @@ export function AgentWizard({ editing, onSaved, onCancel }: AgentWizardProps) {
         baseUrl: baseUrl.trim(),
         authMode,
         authHeaderName: authMode === "Header" ? authHeaderName.trim() : undefined,
-        authHeaderValue: authMode === "Header" ? authHeaderValue || undefined : undefined,
+        authHeaderValue:
+          authMode === "Header" ? withScheme(authHeaderValue, card ? detectAuth(card) : null, authHeaderName) || undefined : undefined,
         iconShade,
       };
       const details = editing
@@ -215,7 +219,10 @@ function UrlStep(props: UrlStepProps) {
 
   return (
     <div className="space-y-5">
-      <Section title="Agent base URL" description="The root URL we'll fetch the agent card from.">
+      <Section
+        title="Agent URL"
+        description="The agent's URL. The card is looked up under it first (e.g. https://fabric.andrewmorgan.ai/a2a/{agent} serves /a2a/{agent}/.well-known/agent-card.json), then at the host root."
+      >
         <Input
           placeholder="https://agent.example.com"
           value={props.baseUrl}
@@ -277,6 +284,10 @@ interface ReviewStepProps {
 function ReviewStep(props: ReviewStepProps) {
   const needsAuth = props.authMode === "Header";
   const hasExistingSecret = props.editing?.hasAuthHeaderValue ?? false;
+  const detected = props.card ? detectAuth(props.card) : null;
+  const bearer =
+    detected?.kind === "bearer" || (!props.card && props.authHeaderName.trim().toLowerCase() === "authorization");
+  const fabric = isFabricAgent(props.card, props.baseUrl);
 
   return (
     <div className="space-y-5">
@@ -303,8 +314,17 @@ function ReviewStep(props: ReviewStepProps) {
           <div className="rounded-xl border border-warning/30 bg-warning/5 p-4 space-y-3">
             <div className="flex items-start gap-2 text-sm text-warning-strong dark:text-warning">
               <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
-              <span>This agent requires a header.</span>
+              <span>
+                {fabric
+                  ? "Fabric agents take a Fabric access key (fab_…) as a bearer token. Create one in Fabric with the api-write scope."
+                  : bearer
+                  ? `This agent takes a bearer token${detected?.format ? ` (${detected.format})` : ""}.`
+                  : "This agent requires a header."}
+              </span>
             </div>
+            {detected?.description && (
+              <p className="text-xs text-muted-foreground">{detected.description}</p>
+            )}
             <Field label="Header name">
               <Input
                 placeholder="X-API-Key"
@@ -312,10 +332,15 @@ function ReviewStep(props: ReviewStepProps) {
                 onChange={(e) => props.setAuthHeaderName(e.target.value)}
               />
             </Field>
-            <Field label={hasExistingSecret ? "Header value (leave blank to keep existing)" : "Header value"}>
+            <Field
+              label={
+                (bearer ? (fabric ? "Fabric access key (Bearer)" : "Bearer token") : "Header value") +
+                (hasExistingSecret ? " (leave blank to keep existing)" : "")
+              }
+            >
               <Input
                 type="password"
-                placeholder={hasExistingSecret ? "••••••••" : "secret-token"}
+                placeholder={hasExistingSecret ? "••••••••" : bearer ? (fabric ? "fab_…" : "token") : "secret-token"}
                 value={props.authHeaderValue}
                 onChange={(e) => props.setAuthHeaderValue(e.target.value)}
               />
@@ -367,7 +392,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 function ErrorBanner({ message }: { message: string }) {
   return (
-    <div className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+    <div className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive whitespace-pre-wrap break-words">
       {message}
     </div>
   );
@@ -375,18 +400,6 @@ function ErrorBanner({ message }: { message: string }) {
 
 function cardRequiresAuth(card: AgentCard): boolean {
   return !!card.securitySchemes && Object.keys(card.securitySchemes).length > 0;
-}
-
-function detectApiKeyHeader(card: AgentCard): string | null {
-  if (!card.securitySchemes) return null;
-  for (const value of Object.values(card.securitySchemes)) {
-    const apiKey = (value as { apiKeySecurityScheme?: { location?: string; name?: string } })
-      ?.apiKeySecurityScheme;
-    if (apiKey?.location === "header" && apiKey.name) {
-      return apiKey.name;
-    }
-  }
-  return null;
 }
 
 function canSave(args: {
@@ -404,7 +417,17 @@ function canSave(args: {
 }
 
 function messageFromError(err: unknown): string {
-  if (err instanceof ApiError) return `${err.status}: ${err.message}`;
+  if (err instanceof ApiError) {
+    const body = err.body as (ApiErrorBody & { attempts?: { url: string; outcome: string }[] }) | undefined;
+    if (body?.attempts?.length) {
+      return `${describeError(err).title}. Tried:\n${body.attempts.map((a) => `• ${a.url} — ${a.outcome}`).join("\n")}`;
+    }
+    if (body) {
+      const friendly = describeError(err);
+      return friendly.detail ? `${friendly.title}: ${friendly.detail}` : friendly.title;
+    }
+    return `${err.status}: ${err.message}`;
+  }
   if (err instanceof Error) return err.message;
   return String(err);
 }

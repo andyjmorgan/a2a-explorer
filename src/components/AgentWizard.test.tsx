@@ -181,4 +181,59 @@ describe("AgentWizard", () => {
     expect(screen.getByDisplayValue("X-API-Key")).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/••••••••/)).toBeInTheDocument();
   });
+
+  test("a Fabric card's bearer scheme labels the key and saves it as Authorization: Bearer", async () => {
+    const fabricCard = {
+      ...publicCard,
+      name: "Researcher",
+      supportedInterfaces: [{ url: "https://fabric.andrewmorgan.ai/a2a/researcher", protocolBinding: "JSONRPC", protocolVersion: "1.0" }],
+      securitySchemes: {
+        fabricAccessKey: {
+          httpAuthSecurityScheme: { scheme: "Bearer", bearerFormat: "fab_ access key", description: "A Fabric access key with the api-write scope." },
+        },
+      },
+    };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(fabricCard))
+      .mockResolvedValueOnce(jsonResponse({ id: "new", name: "Researcher", baseUrl: "https://fabric.andrewmorgan.ai/a2a/researcher", authMode: "Header", hasAuthHeaderValue: true, createdAt: "2026-11-28T00:00:00Z" }));
+    vi.stubGlobal("fetch", fetchMock);
+    const onSaved = vi.fn();
+
+    render(<AgentWizard onSaved={onSaved} onCancel={vi.fn()} />);
+    await userEvent.type(screen.getByPlaceholderText(/agent\.example\.com/i), "https://fabric.andrewmorgan.ai/a2a/researcher");
+    await userEvent.click(screen.getByRole("button", { name: /discover/i }));
+
+    expect(await screen.findByText(/Fabric access key \(fab_…\) as a bearer token/i)).toBeInTheDocument();
+    expect(screen.getByDisplayValue("Authorization")).toBeInTheDocument();
+    await userEvent.type(screen.getByPlaceholderText("fab_…"), "fab_secret");
+    await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    const body = JSON.parse(String(fetchMock.mock.calls[1][1].body));
+    expect(body).toMatchObject({ authMode: "Header", authHeaderName: "Authorization", authHeaderValue: "Bearer fab_secret" });
+  });
+
+  test("a discovery miss lists the card URLs that were tried", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValueOnce(
+        jsonResponse(
+          {
+            error: "card_not_found",
+            message: "No agent card found",
+            attempts: [
+              { url: "https://fabric.andrewmorgan.ai/a2a/x/.well-known/agent-card.json", outcome: "HTTP 404" },
+              { url: "https://fabric.andrewmorgan.ai/.well-known/agent-card.json", outcome: "HTTP 404" },
+            ],
+          },
+          502
+        )
+      )
+    );
+    render(<AgentWizard onSaved={vi.fn()} onCancel={vi.fn()} />);
+    await userEvent.type(screen.getByPlaceholderText(/agent\.example\.com/i), "https://fabric.andrewmorgan.ai/a2a/x");
+    await userEvent.click(screen.getByRole("button", { name: /discover/i }));
+    expect(await screen.findByText(/No agent card was found\. Tried:/)).toHaveTextContent("/a2a/x/.well-known/agent-card.json — HTTP 404");
+  });
 });

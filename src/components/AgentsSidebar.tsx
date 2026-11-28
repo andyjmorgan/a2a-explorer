@@ -18,6 +18,8 @@ interface AgentsSidebarProps {
   onDelete: (id: string) => void;
   open?: boolean;
   onClose?: () => void;
+  /** Back to the grid of all agents. */
+  onShowAll?: () => void;
 }
 
 export function AgentsSidebar({
@@ -29,6 +31,7 @@ export function AgentsSidebar({
   onDelete,
   open = true,
   onClose,
+  onShowAll,
 }: AgentsSidebarProps) {
   return (
     <>
@@ -46,10 +49,18 @@ export function AgentsSidebar({
         }`}
       >
         <header className="h-12 px-3 flex items-center gap-2 border-b border-border/50 shrink-0">
-          <div className="w-7 h-7 rounded-lg bg-accent-subtle flex items-center justify-center">
-            <Bot className="h-3.5 w-3.5 text-accent-strong dark:text-accent" />
-          </div>
-          <span className="text-sm font-semibold flex-1">Agents</span>
+          <button
+            type="button"
+            onClick={onShowAll}
+            disabled={!onShowAll}
+            title="All agents"
+            className="flex flex-1 items-center gap-2 rounded-lg text-left enabled:cursor-pointer enabled:hover:text-accent-strong dark:enabled:hover:text-accent"
+          >
+            <span className="w-7 h-7 rounded-lg bg-accent-subtle flex items-center justify-center">
+              <Bot className="h-3.5 w-3.5 text-accent-strong dark:text-accent" />
+            </span>
+            <span className="text-sm font-semibold">Agents</span>
+          </button>
           {onClose && (
             <button
               type="button"
