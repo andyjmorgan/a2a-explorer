@@ -4,6 +4,8 @@
 
 using A2A;
 using DonkeyWork.A2AExplorer.Agents.Contracts;
+using DonkeyWork.A2AExplorer.Agents.Core.Discovery;
+using DonkeyWork.A2AExplorer.Agents.Core.Protocol;
 
 namespace DonkeyWork.A2AExplorer.Agents.Core;
 
@@ -15,31 +17,35 @@ namespace DonkeyWork.A2AExplorer.Agents.Core;
 public interface IA2AOutboundFactory
 {
     /// <summary>
-    /// Fetches the agent card for a saved agent owned by the current user. Attaches the stored
-    /// (decrypted) auth header to the outbound request.
+    /// Discovers the agent card for a saved agent owned by the current user (see
+    /// <see cref="AgentCardDiscovery"/>). Attaches the stored (decrypted) auth header.
     /// </summary>
     /// <param name="agentId">The saved agent identifier.</param>
     /// <param name="cancellationToken">Propagates a cancellation signal.</param>
-    /// <returns>The agent card; null when the saved agent is not found for the current user.</returns>
-    Task<AgentCard?> FetchCardForSavedAgentAsync(Guid agentId, CancellationToken cancellationToken = default);
+    /// <returns>The card and the URL it came from; null when the saved agent is not found for the current user.</returns>
+    Task<DiscoveredAgentCard?> DiscoverCardForSavedAgentAsync(Guid agentId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Fetches an agent card for an arbitrary base URL — used by the <c>test-connection</c> wizard
+    /// Discovers an agent card for an arbitrary base URL — used by the <c>test-connection</c> wizard
     /// endpoint. Applies SSRF validation; accepts a one-off auth header without persisting anything.
     /// </summary>
-    /// <param name="baseUrl">Root URL of the target agent.</param>
+    /// <param name="baseUrl">Base URL of the target agent (may include a path).</param>
     /// <param name="auth">Optional auth header to attach.</param>
     /// <param name="cancellationToken">Propagates a cancellation signal.</param>
-    /// <returns>The agent card.</returns>
-    Task<AgentCard> FetchCardForUrlAsync(Uri baseUrl, OutboundAuthHeader? auth, CancellationToken cancellationToken = default);
+    /// <returns>The card and the URL it came from.</returns>
+    Task<DiscoveredAgentCard> DiscoverCardForUrlAsync(Uri baseUrl, OutboundAuthHeader? auth, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Creates a configured <see cref="IA2AClient"/> for the saved agent (transport selected by
-    /// <see cref="A2AClientFactory"/> based on the card's supported interfaces). Returns null when
-    /// the agent is not owned by the current user.
+    /// Discovers the saved agent's card, chooses the protocol (1.0 or 0.3 compat; see
+    /// <see cref="A2AProtocolSelector"/>) and builds the client. Returns null when the agent is not
+    /// owned by the current user.
     /// </summary>
     /// <param name="agentId">The saved agent identifier.</param>
+    /// <param name="streaming">
+    /// True to build the client on the streaming HttpClient, which has no overall timeout so long SSE
+    /// reads are not cut off. Card discovery always uses the bounded unary client.
+    /// </param>
     /// <param name="cancellationToken">Propagates a cancellation signal.</param>
-    /// <returns>A ready-to-call A2A client, or null.</returns>
-    Task<IA2AClient?> CreateClientForSavedAgentAsync(Guid agentId, CancellationToken cancellationToken = default);
+    /// <returns>The resolved agent, or null.</returns>
+    Task<ResolvedAgent?> ResolveSavedAgentAsync(Guid agentId, bool streaming = false, CancellationToken cancellationToken = default);
 }
