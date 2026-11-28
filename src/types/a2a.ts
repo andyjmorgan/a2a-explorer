@@ -41,7 +41,15 @@ export interface AgentCapabilities {
   streaming?: boolean;
   pushNotifications?: boolean;
   extendedAgentCard?: boolean;
-  extensions?: string[];
+  extensions?: AgentExtension[];
+}
+
+/** A protocol extension the agent supports (A2A 1.0 `AgentExtension`). */
+export interface AgentExtension {
+  uri: string;
+  description?: string;
+  required?: boolean;
+  params?: Record<string, unknown>;
 }
 
 export type SecurityScheme =
@@ -87,10 +95,12 @@ export interface AgentSkill {
   outputModes?: string[];
 }
 
-// The A2A .NET SDK serialises Role with JsonStringEnumMemberName attributes — its wire format is
-// ROLE_USER / ROLE_AGENT, not the protocol's lowercase "user"/"agent". We match the SDK because it
-// wins serialization on both sides of our backend.
-export type Role = "ROLE_USER" | "ROLE_AGENT" | "ROLE_UNSPECIFIED";
+// Roles: our backend writes the protocol's lowercase "user"/"agent" (RoleJsonConverter); the SDK's
+// own JSON (and A2A 1.0's proto JSON) says ROLE_USER/ROLE_AGENT. Both are accepted on read; use
+// isUserRole rather than comparing strings.
+export type Role = "user" | "agent" | "ROLE_USER" | "ROLE_AGENT" | "ROLE_UNSPECIFIED" | "unspecified";
+
+export const isUserRole = (role: Role | undefined) => role === "user" || role === "ROLE_USER";
 
 export interface Message {
   messageId: string;
@@ -159,11 +169,12 @@ export interface Artifact {
   metadata?: Record<string, unknown>;
 }
 
+/** A2A 1.0 status update. There is no `final` flag any more: a stream closes at a terminal state. */
 export interface TaskStatusUpdateEvent {
   taskId: string;
   contextId: string;
   status: TaskStatus;
-  final: boolean;
+  metadata?: Record<string, unknown>;
 }
 
 export interface TaskArtifactUpdateEvent {
@@ -172,6 +183,22 @@ export interface TaskArtifactUpdateEvent {
   artifact: Artifact;
   append?: boolean;
   lastChunk?: boolean;
+  metadata?: Record<string, unknown>;
+}
+
+/** One event of a streamed send or a task subscription: exactly one field is set. */
+export interface StreamResponse {
+  task?: Task;
+  message?: Message;
+  statusUpdate?: TaskStatusUpdateEvent;
+  artifactUpdate?: TaskArtifactUpdateEvent;
+}
+
+export interface ListTasksResponse {
+  tasks: Task[];
+  nextPageToken?: string;
+  pageSize?: number;
+  totalSize?: number;
 }
 
 export interface JsonRpcRequest {
@@ -208,9 +235,3 @@ export interface SendMessageRequest {
     returnImmediately?: boolean;
   };
 }
-
-export type StreamEvent =
-  | { type: "task"; task: Task }
-  | { type: "message"; message: Message }
-  | { type: "statusUpdate"; statusUpdate: TaskStatusUpdateEvent }
-  | { type: "artifactUpdate"; artifactUpdate: TaskArtifactUpdateEvent };

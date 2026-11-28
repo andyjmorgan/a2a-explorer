@@ -71,15 +71,24 @@ describe("HomePage", () => {
     expect(screen.getByText(/loading your agents/i)).toBeInTheDocument();
   });
 
-  test("renders an agent grid card for each saved agent", async () => {
-    vi.stubGlobal("fetch", vi.fn(fetchHandler([sampleAgent])));
+  test("opens the most recently used agent's conversation first", async () => {
+    const older: AgentSummary = { ...sampleAgent, id: "2", name: "Beta", lastUsedAt: "2026-01-02T00:00:00Z" };
+    const newer: AgentSummary = { ...sampleAgent, lastUsedAt: "2026-02-01T00:00:00Z" };
+    vi.stubGlobal("fetch", vi.fn(fetchHandler([older, newer])));
 
     render(<MemoryRouter><HomePage /></MemoryRouter>);
 
-    await waitFor(() => {
-      // "Alpha" appears in both sidebar list and grid card; both must render.
-      expect(screen.getAllByText("Alpha").length).toBeGreaterThanOrEqual(1);
-    });
+    await waitFor(() => expect(screen.getByRole("heading", { name: /alpha/i })).toBeInTheDocument());
+    expect(screen.getByLabelText(/message the agent/i)).toBeInTheDocument();
+  });
+
+  test("the Agents header goes back to the grid of all agents", async () => {
+    vi.stubGlobal("fetch", vi.fn(fetchHandler([sampleAgent])));
+
+    render(<MemoryRouter><HomePage /></MemoryRouter>);
+    await waitFor(() => expect(screen.getByLabelText(/message the agent/i)).toBeInTheDocument());
+
+    await userEvent.click(screen.getByRole("button", { name: /^agents$/i }));
     expect(screen.getByRole("heading", { name: /your agents/i })).toBeInTheDocument();
   });
 
@@ -98,12 +107,11 @@ describe("HomePage", () => {
     vi.stubGlobal("fetch", vi.fn(fetchHandler([sampleAgent])));
 
     render(<MemoryRouter><HomePage /></MemoryRouter>);
-    await waitFor(() => expect(screen.getAllByText("Alpha").length).toBeGreaterThanOrEqual(1));
+    await waitFor(() => expect(screen.getByLabelText(/message the agent/i)).toBeInTheDocument());
+    await userEvent.click(screen.getByRole("button", { name: /^agents$/i }));
 
-    // Click via the card's accessible button role (the sidebar entry is a div).
-    const cardButton = screen.getByRole("button", { name: /Alpha/i });
-    await userEvent.click(cardButton);
-    expect(screen.getByPlaceholderText(/send a message/i)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Alpha the alpha agent|^Alpha/i }));
+    expect(screen.getByLabelText(/message the agent/i)).toBeInTheDocument();
   });
 
   test("shows an inline error when the list request fails", async () => {
@@ -116,16 +124,13 @@ describe("HomePage", () => {
     });
   });
 
-  test("expanding SelectedAgent fetches and renders the card", async () => {
+  test("the conversation title expands the agent card", async () => {
     vi.stubGlobal("fetch", vi.fn(fetchHandler([sampleAgent])));
 
     render(<MemoryRouter><HomePage /></MemoryRouter>);
-    await waitFor(() => expect(screen.getAllByText("Alpha").length).toBeGreaterThanOrEqual(1));
+    await waitFor(() => expect(screen.getByRole("button", { name: /show the agent card|alpha/i })).toBeInTheDocument());
 
-    await userEvent.click(screen.getByRole("button", { name: /Alpha/i }));
-    const expandButton = screen.getByRole("button", { name: /alpha\s+https:\/\/a/i });
-    await userEvent.click(expandButton);
-
+    await userEvent.click(screen.getByTitle(/show the agent card/i));
     await waitFor(() => expect(screen.getByText("v1.2.3")).toBeInTheDocument());
   });
 

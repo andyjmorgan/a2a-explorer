@@ -5,7 +5,7 @@
 <h1 align="center">A2A UI</h1>
 
 <p align="center">
-  A web-based test client for the <a href="https://a2a-protocol.org">A2A (Agent-to-Agent) protocol</a> (v0.3.0).<br/>
+  A web client for the <a href="https://a2a-protocol.org">A2A (Agent-to-Agent) protocol</a>: A2A 1.0, with 0.3 agents through the SDK's compat client.<br/>
   Log in, save your A2A agents, and chat with them.
 </p>
 
@@ -21,9 +21,32 @@ A2A UI was called A2A Explorer and lived at `a2a-explorer.donkeywork.dev`; that 
 
 - Keycloak login (confidential PKCE client against `auth.donkeywork.dev`, realm `Agents`).
 - Per-user saved agents — name, base URL, optional auth header. Auth values encrypted at rest via `pgcrypto`.
-- First-party REST surface at `/api/v1/agents/*` — the browser never talks to an external A2A agent directly. The backend owns the A2A JSON-RPC conversation via the official [`A2A`](https://www.nuget.org/packages/A2A) SDK.
+- First-party REST surface at `/api/v1/agents/*` — the browser never talks to an external A2A agent directly. The backend owns every A2A call through the official [`A2A`](https://www.nuget.org/packages/A2A) SDK (1.0.0-preview4, A2A 1.0 on the wire).
+- Per agent, the protocol comes from its card: an interface whose `protocolVersion` is 0.3 (or an older card shape) goes through `A2A.V0_3Compat`; everything else is A2A 1.0 (JSON-RPC or HTTP+JSON, in the card's order).
+- Streaming (SSE relayed by the backend), `GetTask`, `ListTasks` by `contextId`, `CancelTask` and `SubscribeToTask`. The current conversation is remembered per agent in the browser, so a closed tab reattaches to a running task.
+- Each conversation shows its `contextId` and its tasks. **New conversation** sends no `contextId`.
+- Card discovery tries the agent URL's own path first (`{url}/.well-known/agent-card.json`), then the host root (`/.well-known/agent-card.json`, then the legacy `/.well-known/agent.json`).
+- The conversation view is built from Fabric's chat components (`src/vendor/fabric-chat`, see its README).
 - SSRF-validated outbound `HttpClient` (HTTPS-only, no private/link-local/loopback addresses).
 - Per-user rate limit (60/min) on outbound endpoints.
+
+## Fabric agents
+
+Each published Fabric actor is an A2A agent at `https://fabric.andrewmorgan.ai/a2a/{agentSlug}`, with its card at `/a2a/{agentSlug}/.well-known/agent-card.json`.
+
+- **Auth:** a Fabric access key (`fab_…`, `api-write` scope) as a bearer token. The wizard reads the card's HTTP Bearer scheme and stores `Authorization: Bearer fab_…` as the agent's (encrypted) header.
+- **`contextId`** is the Fabric swarm id. It stays valid until the swarm has been idle for 24 h.
+- **One task at a time:** each task is one orchestrator turn. Fabric refuses a second message while a turn runs unless it carries that task's `taskId`; the chat shows the refusal with **Send to the running task** and **Cancel the running task**.
+- **Rich progress:** when the card declares an extension URI in `capabilities.extensions` and a `statusUpdate.metadata` entry under that URI has a known shape, it renders as tool, thinking and sub-agent cards; otherwise the plain `status.message` text shows. Accepted payloads (one object, or `{ "events": [...] }`):
+
+  ```jsonc
+  { "kind": "toolUse",    "id": "…", "name": "mcp__server__tool", "input": { } }
+  { "kind": "toolResult", "id": "…", "content": "…", "isError": false }
+  { "kind": "thinking",   "text": "…", "done": false }
+  { "kind": "agentSpawn" | "agentStatus", "name": "…", "status": "running", "description": "…" }
+  ```
+
+  Fabric's A2A core PR has not fixed its extension URI or payload yet; this is the shape the UI expects.
 
 ## Stack
 
@@ -124,3 +147,7 @@ docker run -p 8080:8080 \
 The app runs on `http://+:8080`. Put a TLS terminator in front for production.
 
 Images are published to `ghcr.io/andyjmorgan/a2a-explorer` on every push to main.
+
+## Testing against a mock agent
+
+The SSRF guard refuses localhost and private addresses, so a local mock has to be reachable by a public-looking name: run it on the same Docker network as the API container (for example as a compose service named `mocka2a`) and save it as `http://mocka2a:8080`. `a2acli`'s `internal/mocka2a` is an A2A 1.0 mock whose behaviour is keyed by the message text (`task:3:done`, `input:question`, `artifact:x`, …).
