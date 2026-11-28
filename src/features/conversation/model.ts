@@ -223,7 +223,9 @@ export function applyMessage(c: Conversation, message: Message, now = Date.now()
     return addPrompt(c, message, now);
   }
   let next: Conversation = { ...c, contextId: c.contextId ?? message.contextId };
-  if (message.taskId) next = touchTask(next, message.taskId, { contextId: message.contextId }, now);
+  // A bare Message reply ends the exchange. Its taskId (some agents set one) only refers to a
+  // task we already track; it does not open a new one, which would sit at "submitted" forever.
+  if (message.taskId && c.tasks[message.taskId]) next = touchTask(next, message.taskId, { contextId: message.contextId }, now);
   else next = { ...next, pendingPrompt: undefined };
   const text = textOf(message.parts);
   if (text) {

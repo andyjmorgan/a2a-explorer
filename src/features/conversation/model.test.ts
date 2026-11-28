@@ -196,4 +196,10 @@ describe("conversation model", () => {
     c = fold([{ message: user("hi") }], c);
     expect(of(c, "prompt")).toHaveLength(1);
   });
+
+  test("a bare message reply with an unknown taskId opens no task", () => {
+    const c = fold([{ message: { messageId: "m", role: "agent", taskId: "t-x", contextId: "c", parts: [{ text: "hi" }] } }]);
+    expect(c.taskOrder).toEqual([]);
+    expect(kinds(c)).toEqual(["reply"]);
+  });
 });
